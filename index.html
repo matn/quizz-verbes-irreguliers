@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz – Verbes irréguliers anglais</title>
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --dark:#1f2328; --ok:#1a7f37; --ko:#cf222e; --accent:#0969da; --border:#d0d7de; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--dark); }
+  header { background:var(--dark); color:#fff; padding:16px; text-align:center; font-size:1.3rem; }
+  main { max-width:760px; margin:24px auto; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:20px; margin-bottom:16px; }
+  .hidden { display:none !important; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+  .toolbar input[type=search] { flex:1; min-width:160px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:6px; }
+  .grid label { display:flex; gap:6px; align-items:center; padding:6px 8px; border:1px solid var(--border); border-radius:6px; cursor:pointer; user-select:none; }
+  .grid label:has(input:checked) { background:#ddf4ff; border-color:var(--accent); }
+  button { font:inherit; padding:8px 14px; border-radius:6px; border:1px solid var(--border); background:#f6f8fa; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  input[type=text], input[type=search] { font:inherit; padding:8px 10px; border:1px solid var(--border); border-radius:6px; width:100%; }
+  .field { margin-bottom:12px; }
+  .field label { display:block; font-weight:600; margin-bottom:4px; }
+  .field.ok input { border-color:var(--ok); background:#dafbe1; }
+  .field.ko input { border-color:var(--ko); background:#ffebe9; }
+  .expected { font-size:.9rem; margin-top:4px; color:var(--ko); }
+  .verb { font-size:2rem; font-weight:700; text-align:center; margin:8px 0 20px; }
+  .progress { color:#57606a; text-align:center; }
+  .bar { height:6px; background:#eaeef2; border-radius:3px; overflow:hidden; margin-top:6px; }
+  .bar > div { height:100%; background:var(--accent); transition:width .2s; }
+  .actions { display:flex; justify-content:flex-end; gap:8px; }
+  .score { font-size:2.5rem; font-weight:700; text-align:center; }
+  .stats { text-align:center; margin-bottom:16px; }
+  table { width:100%; border-collapse:collapse; font-size:.95rem; }
+  th, td { padding:6px 8px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+  th { background:var(--dark); color:#fff; }
+  td.ko { color:var(--ko); }
+  td.ko small { display:block; color:#57606a; }
+  td.ok { color:var(--ok); }
+  #badge-bar { background:var(--card); border-bottom:1px solid var(--border); padding:10px 16px; }
+  #badge-bar .inner { max-width:760px; margin:0 auto; display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+  #badge-list { display:flex; gap:6px; flex-wrap:wrap; }
+  #badge-list svg { width:40px; height:40px; display:block; }
+  #badge-list .badge { padding:2px; border-radius:8px; background:#fff8e1; border:1px solid #f0c36d; }
+  #badge-remaining { font-weight:600; }
+  #badge-streak { margin-left:auto; display:flex; align-items:center; gap:8px; font-size:.9rem; color:#57606a; }
+  #badge-streak .bar { width:100px; margin:0; }
+  #badge-streak .bar > div { background:#f0a202; }
+  #btn-reset-badges { font-size:.8rem; padding:4px 8px; }
+  dialog { border:none; border-radius:14px; padding:24px 32px; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,.3); }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  dialog svg { width:120px; height:120px; animation:pop .5s ease-out; }
+  dialog h3 { margin:8px 0 4px; }
+  @keyframes pop { 0% { transform:scale(.2) rotate(-20deg); } 70% { transform:scale(1.15) rotate(5deg); } 100% { transform:scale(1); } }
+  #r-badges { text-align:center; margin-bottom:16px; }
+  #r-badges svg { width:48px; height:48px; vertical-align:middle; }
+  #btn-review { border-color:#f0a202; background:#fff8e1; font-weight:600; }
+  .retry-tag { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:10px; background:#fff8e1; border:1px solid #f0a202; color:#9a6700; font-size:.8rem; }
+  td small.attempt { display:block; color:#9a6700; font-weight:normal; }
+  .time-setting { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .time-setting input { flex:1; max-width:300px; }
+  #time-limit-value { font-weight:600; min-width:70px; }
+  .timer { display:flex; align-items:center; gap:10px; margin-top:12px; font-variant-numeric:tabular-nums; }
+  .timer .bar { flex:1; margin:0; }
+  .timer .bar > div { background:var(--ok); transition:none; }
+  .timer.warn .bar > div { background:#f0a202; }
+  .timer.danger .bar > div { background:var(--ko); }
+  .timer.danger #timer-text { color:var(--ko); font-weight:700; }
+  #timeout-msg { color:var(--ko); font-weight:600; text-align:center; margin-bottom:12px; }
+  #tabs { max-width:760px; margin:16px auto 0; padding:0 16px; display:flex; gap:4px; }
+  #tabs button { border-radius:8px 8px 0 0; border-bottom:none; background:#eaeef2; }
+  #tabs button.active { background:var(--card); font-weight:600; }
+  #tabs + main { margin-top:0; }
+  #tabs + main > .card:not(.hidden) { border-top-left-radius:0; }
+  .bookmark-row { text-align:center; margin:-12px 0 16px; }
+  .bookmark { font-size:.9rem; padding:4px 12px; border-radius:16px; }
+  .bookmark.on { background:#fff8e1; border-color:#f0a202; color:#9a6700; font-weight:600; }
+  .coverage { text-align:center; margin-bottom:16px; }
+  .coverage .bar { max-width:400px; margin:8px auto 0; height:10px; border-radius:5px; }
+  .coverage .bar > div { background:var(--ok); }
+  #s-body tr.no-data td { color:#8c959f; background:#f6f8fa; }
+  .pct-good { color:var(--ok); font-weight:600; }
+  .pct-mid { color:#9a6700; font-weight:600; }
+  .pct-bad { color:var(--ko); font-weight:600; }
+  .trend { font-size:1.3rem; line-height:1; }
+  .trend.up { color:var(--ok); }
+  .trend.down { color:var(--ko); }
+  .trend.flat { color:#8c959f; }
+  .star { border:none; background:none; font-size:1.2rem; padding:0 4px; color:#f0a202; }
+  .legend { font-size:.85rem; color:#57606a; margin-top:12px; }
+  #v-body td:nth-child(2) { font-weight:700; }
+  #v-body tr.hide { display:none; }
+  #v-body tr:nth-child(even) { background:#f6f8fa; }
+  #screen-verbs.cover td.cover { color:transparent; background:#eaeef2; cursor:pointer; user-select:none; }
+  #screen-verbs.cover td.cover.revealed { color:inherit; background:none; }
+  #v-body tr.hl { background:#cfe8ff; }
+  #screen-verbs.cover tr.hl td.cover:not(.revealed) { background:#a9d1fb; }
+  #v-body td.pick { width:1%; text-align:center; }
+  #v-body td.pick input { width:18px; height:18px; cursor:pointer; }
+</style>
+</head>
+<body>
+<header>Verbes irréguliers anglais – Quiz</header>
+<div id="badge-bar">
+  <div class="inner">
+    <div id="badge-list"></div>
+    <span id="badge-remaining"></span>
+    <div id="badge-streak"><span id="streak-text"></span><div class="bar"><div id="streak-bar"></div></div></div>
+    <button id="btn-reset-badges" title="Effacer les badges et la série en cours">Réinitialiser</button>
+  </div>
+</div>
+<dialog id="badge-dialog">
+  <form method="dialog">
+    <div id="badge-dialog-icon"></div>
+    <h3>Nouveau badge !</h3>
+    <p id="badge-dialog-name"></p>
+    <button class="primary">Super !</button>
+  </form>
+</dialog>
+<nav id="tabs">
+  <button data-tab="quiz" class="active">Quiz</button>
+  <button data-tab="verbs">Verbes irréguliers</button>
+  <button data-tab="stats">Mes résultats</button>
+</nav>
+<main>
+
+  <!-- Sélection -->
+  <section id="screen-select" class="card">
+    <h2>1. Choisis les verbes</h2>
+    <div class="toolbar">
+      <input type="search" id="filter" placeholder="Filtrer…">
+      <button id="btn-all">Tout cocher</button>
+      <button id="btn-none">Tout décocher</button>
+      <button id="btn-review" title="Verbes ratés lors des quiz précédents (un verbe sort de la liste quand il est réussi du premier coup)"></button>
+      <label><input type="checkbox" id="shuffle" checked> Ordre aléatoire</label>
+    </div>
+    <div class="time-setting">
+      <label for="time-limit">⏱ Temps par question</label>
+      <input type="range" id="time-limit" min="20" max="120" step="5" value="30">
+      <span id="time-limit-value"></span>
+    </div>
+    <div id="verb-grid" class="grid"></div>
+    <p class="actions" style="margin-top:16px">
+      <span id="selected-count" style="margin-right:auto;align-self:center"></span>
+      <button id="btn-start" class="primary">Démarrer le quiz</button>
+    </p>
+  </section>
+
+  <!-- Question -->
+  <section id="screen-quiz" class="card hidden">
+    <div class="progress"><span id="progress-text"></span><div class="bar"><div id="progress-bar"></div></div></div>
+    <div class="timer" id="timer"><span id="timer-text"></span><div class="bar"><div id="timer-bar"></div></div></div>
+    <div class="verb" id="q-verb"></div>
+    <div class="bookmark-row"><button type="button" id="btn-bookmark" class="bookmark"></button></div>
+    <div id="timeout-msg" class="hidden">⏱ Temps écoulé : le verbe est compté faux.</div>
+    <form id="q-form" autocomplete="off">
+      <div class="field" data-key="preterit"><label for="a-preterit">Prétérit</label><input type="text" id="a-preterit" spellcheck="false" autocapitalize="off"><div class="expected"></div></div>
+      <div class="field" data-key="participle"><label for="a-participle">Participe passé</label><input type="text" id="a-participle" spellcheck="false" autocapitalize="off"><div class="expected"></div></div>
+      <div class="field" data-key="translation"><label for="a-translation">Traduction</label><input type="text" id="a-translation" spellcheck="false" autocapitalize="off"><div class="expected"></div></div>
+      <div class="actions">
+        <button type="button" id="btn-quit">Abandonner</button>
+        <button type="submit" id="btn-submit" class="primary">Valider</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Récap -->
+  <section id="screen-result" class="card hidden">
+    <h2>Récapitulatif</h2>
+    <div class="score" id="r-score"></div>
+    <div class="stats" id="r-stats"></div>
+    <div id="r-badges"></div>
+    <table>
+      <thead><tr><th>Infinitif</th><th>Prétérit</th><th>Participe passé</th><th>Traduction</th></tr></thead>
+      <tbody id="r-body"></tbody>
+    </table>
+    <p class="actions" style="margin-top:16px">
+      <button id="btn-retry-errors">Rejouer les verbes ratés</button>
+      <button id="btn-restart" class="primary">Nouvelle sélection</button>
+    </p>
+  </section>
+
+  <!-- Liste des verbes -->
+  <section id="screen-verbs" class="card hidden">
+    <h2>Verbes irréguliers</h2>
+    <div class="toolbar">
+      <input type="search" id="v-filter" placeholder="Filtrer (verbe, forme ou traduction)…">
+      <label><input type="checkbox" id="v-cover"> Masquer les réponses (clique sur une case pour la révéler)</label>
+    </div>
+    <table>
+      <thead><tr><th title="Mettre en évidence">★</th><th>Infinitif</th><th>Prétérit</th><th>Participe passé</th><th>Traduction</th></tr></thead>
+      <tbody id="v-body"></tbody>
+    </table>
+    <p class="legend" id="v-count"></p>
+  </section>
+
+  <!-- Mes résultats -->
+  <section id="screen-stats" class="card hidden">
+    <h2>Mes résultats</h2>
+    <div class="coverage">
+      <div>Couverture</div>
+      <div class="score" id="s-coverage"></div>
+      <div class="bar"><div id="s-coverage-bar"></div></div>
+    </div>
+    <div class="toolbar">
+      <label>Trier par
+        <select id="s-sort">
+          <option value="list">ordre de la liste</option>
+          <option value="asc">réussite croissante</option>
+          <option value="desc">réussite décroissante</option>
+        </select>
+      </label>
+      <button id="btn-reset-stats" style="margin-left:auto">Effacer les statistiques</button>
+    </div>
+    <table>
+      <thead><tr><th>Verbe</th><th>Réussite</th><th>Tendance</th><th>Essais</th><th>À retravailler</th></tr></thead>
+      <tbody id="s-body"></tbody>
+    </table>
+    <p class="legend">
+      Réussite : part des essais réussis. Un essai n'est réussi que si le prétérit, le participe passé et la traduction sont tous justes.
+      Après 3 réussites consécutives, le verbe est considéré comme acquis (100 %).<br>
+      Tendance : compare la dernière interrogation du verbe (premier essai d'un quiz) à la précédente.
+      ↗ en progrès, ↘ en baisse, → stable.<br>
+      Couverture : part des verbes de la liste réussis sans faute lors de leur dernière interrogation.<br>
+      ★ : verbe marqué à retravailler (clique pour le retirer ou l'ajouter).
+    </p>
+  </section>
+
+</main>
+
+<script id="logic">
+// Données issues de la liste "Principaux verbes irréguliers" (fait foi), dans son ordre.
+// (R) dans la liste = la forme régulière est aussi admise : "burnt (R)" est saisi ici "burnt / burned".
+const VERBS = [
+  ["be", "was / were", "been", "être"],
+  ["beat", "beat", "beaten", "battre"],
+  ["become", "became", "become", "devenir"],
+  ["begin", "began", "begun", "commencer"],
+  ["bend", "bent", "bent", "courber"],
+  ["bet", "bet / betted", "bet / betted", "parier"],
+  ["bite", "bit", "bitten", "mordre"],
+  ["blow", "blew", "blown", "souffler"],
+  ["break", "broke", "broken", "casser"],
+  ["breed", "bred", "bred", "élever"],
+  ["bring", "brought", "brought", "apporter"],
+  ["broadcast", "broadcast / broadcasted", "broadcast / broadcasted", "diffuser"],
+  ["build", "built", "built", "construire"],
+  ["burn", "burnt / burned", "burnt / burned", "brûler"],
+  ["buy", "bought", "bought", "acheter"],
+  ["catch", "caught", "caught", "attraper"],
+  ["choose", "chose", "chosen", "choisir"],
+  ["come", "came", "come", "venir"],
+  ["cost", "cost", "cost", "coûter"],
+  ["cut", "cut", "cut", "couper"],
+  ["deal", "dealt", "dealt", "distribuer"],
+  ["do", "did", "done", "faire"],
+  ["draw", "drew", "drawn", "dessiner / tirer"],
+  ["dream", "dreamt / dreamed", "dreamt / dreamed", "rêver"],
+  ["drink", "drank", "drunk", "boire"],
+  ["drive", "drove", "driven", "conduire"],
+  ["eat", "ate", "eaten", "manger"],
+  ["fall", "fell", "fallen", "tomber"],
+  ["feed", "fed", "fed", "nourrir"],
+  ["feel", "felt", "felt", "ressentir"],
+  ["fight", "fought", "fought", "combattre"],
+  ["find", "found", "found", "trouver"],
+  ["flee", "fled", "fled", "fuir"],
+  ["fly", "flew", "flown", "voler (avec des ailes)"],
+  ["forget", "forgot", "forgotten", "oublier"],
+  ["freeze", "froze", "frozen", "geler"],
+  ["get", "got", "got / gotten", "obtenir"],
+  ["give", "gave", "given", "donner"],
+  ["go", "went", "gone", "aller"],
+  ["grow", "grew", "grown", "pousser"],
+  ["hang", "hung", "hung", "pendre"],
+  ["have", "had", "had", "avoir"],
+  ["hear", "heard", "heard", "entendre"],
+  ["hide", "hid", "hidden", "cacher"],
+  ["hit", "hit", "hit", "frapper"],
+  ["hold", "held", "held", "tenir"],
+  ["hurt", "hurt", "hurt", "faire mal"],
+  ["keep", "kept", "kept", "garder"],
+  ["know", "knew", "known", "savoir / connaître"],
+  ["lay", "laid", "laid", "étendre / poser"],
+  ["lead", "led", "led", "mener"],
+  ["learn", "learnt / learned", "learnt / learned", "apprendre"],
+  ["leave", "left", "left", "quitter"],
+  ["lend", "lent", "lent", "prêter"],
+  ["let", "let", "let", "laisser / louer"],
+  ["lie", "lay", "lain", "être allongé"],
+  ["lose", "lost", "lost", "perdre"],
+  ["make", "made", "made", "faire"],
+  ["mean", "meant", "meant", "vouloir dire"],
+  ["meet", "met", "met", "rencontrer"],
+  ["pay", "paid", "paid", "payer"],
+  ["put", "put", "put", "poser"],
+  ["read", "read", "read", "lire"],
+  ["ride", "rode", "ridden", "aller à cheval / aller à bicyclette"],
+  ["ring", "rang", "rung", "sonner"],
+  ["rise", "rose", "risen", "se lever"],
+  ["run", "ran", "run", "courir"],
+  ["say", "said", "said", "dire"],
+  ["see", "saw", "seen", "voir"],
+  ["sell", "sold", "sold", "vendre"],
+  ["send", "sent", "sent", "envoyer"],
+  ["set", "set", "set", "placer / fixer"],
+  ["shake", "shook", "shaken", "secouer"],
+  ["show", "showed", "shown / showed", "montrer"],
+  ["shoot", "shot", "shot", "abattre"],
+  ["shrink", "shrank", "shrunk", "rétrécir"],
+  ["shut", "shut", "shut", "fermer"],
+  ["sing", "sang", "sung", "chanter"],
+  ["sit", "sat", "sat", "être assis"],
+  ["sleep", "slept", "slept", "dormir"],
+  ["smell", "smelt / smelled", "smelt / smelled", "sentir"],
+  ["sow", "sowed", "sown / sowed", "semer"],
+  ["speak", "spoke", "spoken", "parler"],
+  ["spell", "spelt / spelled", "spelt / spelled", "épeler"],
+  ["spend", "spent", "spent", "passer / dépenser"],
+  ["spill", "spilt / spilled", "spilt / spilled", "renverser"],
+  ["split", "split", "split", "fendre / séparer"],
+  ["spread", "spread", "spread", "étaler"],
+  ["stand", "stood", "stood", "être debout"],
+  ["steal", "stole", "stolen", "voler / dérober"],
+  ["stick", "stuck", "stuck", "coller / mettre"],
+  ["stink", "stank", "stunk", "sentir mauvais"],
+  ["strike", "struck", "struck", "frapper"],
+  ["swear", "swore", "sworn", "jurer"],
+  ["swim", "swam", "swum", "nager"],
+  ["take", "took", "taken", "prendre"],
+  ["teach", "taught", "taught", "enseigner"],
+  ["tell", "told", "told", "dire / raconter"],
+  ["think", "thought", "thought", "penser"],
+  ["throw", "threw", "thrown", "lancer"],
+  ["understand", "understood", "understood", "comprendre"],
+  ["upset", "upset", "upset", "bouleverser"],
+  ["wake", "woke / waked", "woken / waked", "réveiller"],
+  ["wear", "wore", "worn", "porter (vêtement)"],
+  ["weep", "wept", "wept", "pleurer"],
+  ["win", "won", "won", "gagner"],
+  ["withdraw", "withdrew", "withdrawn", "retirer"],
+  ["write", "wrote", "written", "écrire"],
+].map(([infinitive, preterit, participle, translation]) => ({ infinitive, preterit, participle, translation }));
+
+// Insensible à la casse, aux accents, aux espaces multiples et au type d'apostrophe.
+function normalize(s) {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[’`´]/g, "'").replace(/\s+/g, " ").trim();
+}
+
+// Réponses acceptées pour une valeur du tableau : chaque alternative séparée par "/",
+// et pour "porter (un vêtement)" la forme avec ou sans la précision entre parenthèses.
+function acceptedAnswers(expected) {
+  const out = new Set();
+  for (const alt of expected.split("/")) {
+    const a = normalize(alt);
+    out.add(a.replace(/[()]/g, "").replace(/\s+/g, " ").trim());
+    out.add(a.replace(/\(.*?\)/g, "").replace(/\s+/g, " ").trim());
+  }
+  return out;
+}
+
+// L'utilisateur peut donner une ou plusieurs alternatives séparées par "/" : toutes doivent être valides.
+function isCorrect(answer, expected) {
+  const parts = answer.split("/").map(normalize).filter(Boolean);
+  if (parts.length === 0) return false;
+  const accepted = acceptedAnswers(expected);
+  return parts.every(p => accepted.has(p));
+}
+
+// --- Récompenses ---
+const STREAK_FOR_BADGE = 10;
+const BADGES = [
+  { name: "Une gelée anglaise", svg: `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="54" rx="27" ry="5" fill="#ced4da"/><path d="M14 52C13 40 15 24 21 17Q32 10 43 17C49 24 51 40 50 52Z" fill="#e63946"/><path d="M23 52C22 40 23 27 26 19M32 52V15M41 52C42 40 41 27 38 19" stroke="#b5212e" stroke-width="2" fill="none"/><ellipse cx="32" cy="16" rx="10" ry="3" fill="#ff7b86"/><path d="M32 10q2-5 6-6" stroke="#2d6a4f" stroke-width="1.5" fill="none"/><circle cx="32" cy="11" r="3.5" fill="#9d0208"/><path d="M17 46q2-14 6-24" stroke="#ffb3ba" stroke-width="2" fill="none"/></svg>` },
+  { name: "Un petit-déjeuner anglais", svg: `<svg viewBox="0 0 64 64"><circle cx="32" cy="34" r="27" fill="#fff" stroke="#adb5bd" stroke-width="2"/><circle cx="32" cy="34" r="21" fill="none" stroke="#e9ecef" stroke-width="2"/><path d="M13 29q3-11 14-7q9 4 3 13q-6 8-14 2q-5-3-3-8z" fill="#fffbe6" stroke="#e9d8a6"/><circle cx="21" cy="30" r="5" fill="#ffb703"/><rect x="34" y="18" width="19" height="7" rx="3.5" fill="#8d4b2a" transform="rotate(20 43.5 21.5)"/><rect x="33" y="28" width="19" height="7" rx="3.5" fill="#9c5530" transform="rotate(20 42.5 31.5)"/><g fill="#e76f51"><circle cx="26" cy="45" r="2.5"/><circle cx="31" cy="47" r="2.5"/><circle cx="36" cy="45" r="2.5"/><circle cx="29" cy="42" r="2.5"/><circle cx="34" cy="41" r="2.5"/><circle cx="40" cy="43" r="2.5"/></g><path d="M44 40l8 4-4 8-8-4z" fill="#e9c46a" stroke="#b08968"/></svg>` },
+  { name: "Un billet pour visiter Big Ben", svg: `<svg viewBox="0 0 64 64"><path d="M32 2l4 12h-8z" fill="#6c584c"/><rect x="26" y="14" width="12" height="6" fill="#a98467"/><rect x="24" y="20" width="16" height="18" fill="#c9a66b"/><circle cx="32" cy="29" r="6" fill="#fff" stroke="#6c584c" stroke-width="1.5"/><path d="M32 29v-4M32 29l3 1" stroke="#333" stroke-width="1.2"/><rect x="22" y="38" width="20" height="22" fill="#b08968"/><path d="M27 42v14M32 42v14M37 42v14" stroke="#7f5539" stroke-width="1.5"/><rect x="17" y="59" width="30" height="4" fill="#6c584c"/></svg>` },
+  { name: "Une photo de toi avec Kate et William", svg: `<svg viewBox="0 0 64 64"><g transform="rotate(-6 32 32)"><rect x="10" y="5" width="44" height="54" rx="2" fill="#fff" stroke="#adb5bd" stroke-width="1.5"/><rect x="14" y="9" width="36" height="35" fill="#8ecae6"/><circle cx="22" cy="27" r="4" fill="#f1c27d"/><path d="M16 44q6-15 12 0z" fill="#1d3557"/><circle cx="32" cy="25" r="4" fill="#f1c27d"/><path d="M26 44q6-17 12 0z" fill="#2a9d8f"/><circle cx="42" cy="27" r="4" fill="#f1c27d"/><path d="M36 44q6-15 12 0z" fill="#e63946"/><path d="M18.5 22.5l.7-4 1.6 2 1.2-3 1.2 3 1.6-2 .7 4z" fill="#ffd60a"/><path d="M38.5 22.5l.7-4 1.6 2 1.2-3 1.2 3 1.6-2 .7 4z" fill="#ffd60a"/></g></svg>` },
+  { name: "Une balade sur la Tamise", svg: `<svg viewBox="0 0 64 64"><path d="M4 18h56v10a4 4 0 0 0 0 8v10H4V36a4 4 0 0 0 0-8z" fill="#ffd166" stroke="#e09f3e" stroke-width="1.5"/><path d="M45 20v24" stroke="#e09f3e" stroke-dasharray="2 2"/><rect x="18" y="26" width="14" height="7" fill="#e63946"/><rect x="22" y="22" width="4" height="4" fill="#333"/><path d="M11 33h28l-4 6H15z" fill="#1d3557"/><path d="M9 42q3-2 6 0t6 0t6 0t6 0t6 0" stroke="#457b9d" stroke-width="1.5" fill="none"/><path d="M52.5 27l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#e09f3e"/></svg>` },
+  { name: "Une visite des studios Abbey Road", svg: `<svg viewBox="0 0 64 64"><circle cx="27" cy="37" r="23" fill="#222"/><circle cx="27" cy="37" r="17" fill="none" stroke="#444"/><circle cx="27" cy="37" r="12" fill="none" stroke="#444"/><circle cx="27" cy="37" r="7" fill="#e63946"/><circle cx="27" cy="37" r="1.5" fill="#fff"/><path d="M52 6v30" stroke="#0969da" stroke-width="3"/><path d="M52 6q8 2 9 11" stroke="#0969da" stroke-width="3" fill="none"/><ellipse cx="48" cy="37" rx="5.5" ry="4" fill="#0969da" transform="rotate(-20 48 37)"/></svg>` },
+];
+
+// Fait avancer la série après un verbe. Un badge est gagné tous les STREAK_FOR_BADGE
+// verbes consécutifs sans aucune faute ; une faute remet la série à zéro.
+// Retourne le nouvel état et l'index du badge gagné (-1 sinon).
+function applyVerbResult(state, perfect) {
+  if (state.badges >= BADGES.length) return { state, badge: -1 };
+  if (!perfect) return { state: { ...state, streak: 0 }, badge: -1 };
+  const streak = state.streak + 1;
+  if (streak < STREAK_FOR_BADGE) return { state: { ...state, streak }, badge: -1 };
+  return { state: { badges: state.badges + 1, streak: 0 }, badge: state.badges };
+}
+
+// --- Statistiques ---
+// Historique d'un verbe : [{ t: timestamp, score: 0..3 bonnes réponses, attempt: n° d'essai dans le quiz }].
+// Notation sévère : un essai n'est réussi que si les 3 réponses sont justes (score === 3).
+// Une "interrogation" est le premier essai d'un verbe dans un quiz (attempt === 1) ;
+// les essais suivants sont les reprises en fin de série.
+// Maîtrise : à partir de MASTERY_STREAK réussites consécutives (les plus récentes), le verbe est à 100 %.
+const MASTERY_STREAK = 3;
+function verbStats(entries) {
+  if (!entries || entries.length === 0) return null;
+  const passed = e => (e.score === 3 ? 1 : 0);
+  let streak = 0;
+  while (streak < entries.length && passed(entries[entries.length - 1 - streak])) streak++;
+  const pct = streak >= MASTERY_STREAK ? 100
+    : Math.round(entries.reduce((s, e) => s + passed(e), 0) / entries.length * 100);
+  const interrogations = entries.filter(e => e.attempt === 1);
+  const last = interrogations.at(-1);
+  const trend = interrogations.length < 2 ? null : Math.sign(passed(last) - passed(interrogations.at(-2)));
+  return { pct, trend, count: entries.length, lastPerfect: last?.score === 3 };
+}
+function coverage(history, verbs) {
+  const n = verbs.filter(v => verbStats(history[v.infinitive])?.lastPerfect).length;
+  return { n, total: verbs.length, pct: Math.round((n / verbs.length) * 100) };
+}
+</script>
+
+<script>
+const FIELDS = [
+  ["preterit", "Prétérit"],
+  ["participle", "Participe passé"],
+  ["translation", "Traduction"],
+];
+const $ = id => document.getElementById(id);
+const screens = { select: $("screen-select"), quiz: $("screen-quiz"), result: $("screen-result"), stats: $("screen-stats"), verbs: $("screen-verbs") };
+function show(name) {
+  Object.entries(screens).forEach(([k, el]) => el.classList.toggle("hidden", k !== name));
+  // Les onglets sont masqués pendant une question pour ne pas quitter un quiz en cours (minuteur actif).
+  $("tabs").classList.toggle("hidden", name === "quiz");
+  document.querySelectorAll("#tabs button").forEach(b =>
+    b.classList.toggle("active", b.dataset.tab === (name === "stats" || name === "verbs" ? name : "quiz")));
+}
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  if (b.dataset.tab === "stats") { renderStats(); show("stats"); }
+  else if (b.dataset.tab === "verbs") show("verbs");
+  else show("select");
+});
+
+const loadJson = (key, fallback) => {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+};
+const isKnownVerb = n => VERBS.some(v => v.infinitive === n);
+
+// queue : { verb, attempt } — un verbe raté est remis en fin de série avec attempt + 1, jusqu'à ce qu'il soit réussi.
+let queue = [], index = 0, results = [], answered = false, badgesThisQuiz = [];
+
+// --- Verbes à réviser (conservés entre les quiz via localStorage) ---
+// Deux sources :
+// - reviewErrors : un verbe y entre dès qu'il est raté ; il en sort quand il est réussi du premier coup lors d'un quiz.
+// - bookmarks : verbes marqués à la main (★) ; ils n'en sortent que si l'élève retire le marque-page.
+const REVIEW_KEY = "irregular-verbs-quiz:review";
+const BOOKMARK_KEY = "irregular-verbs-quiz:bookmarks";
+const loadVerbSet = key => { const a = loadJson(key, []); return new Set(Array.isArray(a) ? a.filter(isKnownVerb) : []); };
+const reviewErrors = loadVerbSet(REVIEW_KEY);
+const bookmarks = loadVerbSet(BOOKMARK_KEY);
+const reviewList = () => new Set([...reviewErrors, ...bookmarks]);
+function saveReview() {
+  localStorage.setItem(REVIEW_KEY, JSON.stringify([...reviewErrors]));
+  localStorage.setItem(BOOKMARK_KEY, JSON.stringify([...bookmarks]));
+  const n = reviewList().size;
+  $("btn-review").textContent = `Verbes à réviser (${n})`;
+  $("btn-review").disabled = n === 0;
+}
+function toggleBookmark(name) {
+  if (!bookmarks.delete(name)) bookmarks.add(name);
+  saveReview();
+}
+
+// --- Historique des essais (conservé via localStorage) ---
+const HISTORY_KEY = "irregular-verbs-quiz:history";
+const MAX_ENTRIES_PER_VERB = 100;
+let verbHistory = (() => { const h = loadJson(HISTORY_KEY, {}); return h && typeof h === "object" && !Array.isArray(h) ? h : {}; })();
+function recordHistory(name, score, attempt) {
+  const entries = verbHistory[name] ??= [];
+  entries.push({ t: Date.now(), score, attempt });
+  if (entries.length > MAX_ENTRIES_PER_VERB) entries.splice(0, entries.length - MAX_ENTRIES_PER_VERB);
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(verbHistory));
+}
+
+// --- Temps par question (réglage conservé via localStorage) ---
+const TIME_KEY = "irregular-verbs-quiz:time-limit";
+const formatDuration = s => s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}`;
+const timeSlider = $("time-limit");
+{
+  const saved = Number(localStorage.getItem(TIME_KEY));
+  if (saved >= Number(timeSlider.min) && saved <= Number(timeSlider.max)) timeSlider.value = saved;
+}
+const timeLimit = () => Number(timeSlider.value);
+const showTimeLimit = () => $("time-limit-value").textContent = formatDuration(timeLimit());
+timeSlider.addEventListener("input", () => { showTimeLimit(); localStorage.setItem(TIME_KEY, timeSlider.value); });
+showTimeLimit();
+
+let timerId = null, deadline = 0;
+function stopTimer() { clearInterval(timerId); timerId = null; }
+function startTimer() {
+  stopTimer();
+  deadline = Date.now() + timeLimit() * 1000;
+  tick();
+  timerId = setInterval(tick, 250);
+}
+function tick() {
+  const left = Math.max(0, deadline - Date.now());
+  const secs = Math.ceil(left / 1000);
+  const ratio = left / (timeLimit() * 1000);
+  $("timer-text").textContent = formatDuration(secs);
+  $("timer-bar").style.width = `${ratio * 100}%`;
+  $("timer").classList.toggle("warn", ratio <= 0.5 && secs > 10);
+  $("timer").classList.toggle("danger", secs <= 10);
+  if (left === 0) { stopTimer(); evaluate(true); }
+}
+
+// --- Badges (conservés entre les quiz via localStorage) ---
+const STORAGE_KEY = "irregular-verbs-quiz:rewards";
+let rewards = (() => {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (Number.isInteger(s?.badges) && Number.isInteger(s?.streak)) return s;
+  } catch {}
+  return { badges: 0, streak: 0 };
+})();
+function renderBadgeBar() {
+  $("badge-list").innerHTML = BADGES.slice(0, rewards.badges)
+    .map(b => `<span class="badge" title="${b.name}">${b.svg}</span>`).join("");
+  const remaining = BADGES.length - rewards.badges;
+  $("badge-remaining").textContent = remaining === 0
+    ? "🏆 Tous les badges obtenus !"
+    : `${remaining} badge${remaining > 1 ? "s" : ""} restant${remaining > 1 ? "s" : ""}`;
+  $("badge-streak").classList.toggle("hidden", remaining === 0);
+  $("streak-text").textContent = `Série sans faute : ${rewards.streak} / ${STREAK_FOR_BADGE}`;
+  $("streak-bar").style.width = `${(rewards.streak / STREAK_FOR_BADGE) * 100}%`;
+}
+function recordVerb(perfect) {
+  const { state, badge } = applyVerbResult(rewards, perfect);
+  rewards = state;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(rewards));
+  renderBadgeBar();
+  if (badge >= 0) {
+    badgesThisQuiz.push(badge);
+    $("badge-dialog-icon").innerHTML = BADGES[badge].svg;
+    $("badge-dialog-name").textContent = BADGES[badge].name;
+    $("badge-dialog").showModal();
+  }
+}
+$("badge-dialog").addEventListener("close", () => $("btn-submit").focus());
+$("btn-reset-badges").onclick = () => {
+  if (!confirm("Effacer tous les badges et la série en cours ?")) return;
+  rewards = { badges: 0, streak: 0 };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(rewards));
+  renderBadgeBar();
+};
+renderBadgeBar();
+
+// --- Sélection ---
+const grid = $("verb-grid");
+VERBS.forEach((v, i) => {
+  const label = document.createElement("label");
+  label.dataset.name = v.infinitive;
+  label.innerHTML = `<input type="checkbox" value="${i}"> ${v.infinitive}`;
+  grid.appendChild(label);
+});
+const boxes = () => [...grid.querySelectorAll("input")];
+const visibleBoxes = () => boxes().filter(b => !b.parentElement.classList.contains("hidden"));
+function updateCount() {
+  const n = boxes().filter(b => b.checked).length;
+  $("selected-count").textContent = `${n} verbe${n > 1 ? "s" : ""} sélectionné${n > 1 ? "s" : ""}`;
+  $("btn-start").disabled = n === 0;
+}
+grid.addEventListener("change", updateCount);
+$("filter").addEventListener("input", e => {
+  const q = normalize(e.target.value);
+  grid.querySelectorAll("label").forEach(l => l.classList.toggle("hidden", !l.dataset.name.includes(q)));
+});
+$("btn-all").onclick = () => { visibleBoxes().forEach(b => b.checked = true); updateCount(); };
+$("btn-none").onclick = () => { visibleBoxes().forEach(b => b.checked = false); updateCount(); };
+$("btn-review").onclick = () => {
+  $("filter").value = "";
+  grid.querySelectorAll("label").forEach(l => l.classList.remove("hidden"));
+  const list = reviewList();
+  boxes().forEach(b => b.checked = list.has(VERBS[b.value].infinitive));
+  updateCount();
+};
+$("btn-start").onclick = () => start(boxes().filter(b => b.checked).map(b => VERBS[b.value]));
+updateCount();
+saveReview();
+
+// --- Quiz ---
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function start(verbs) {
+  queue = ($("shuffle").checked ? shuffle([...verbs]) : verbs).map(verb => ({ verb, attempt: 1 }));
+  index = 0; results = []; badgesThisQuiz = [];
+  show("quiz");
+  renderQuestion();
+}
+function renderQuestion() {
+  const { verb: v, attempt } = queue[index];
+  answered = false;
+  $("q-verb").innerHTML = escapeHtml(v.infinitive) +
+    (attempt > 1 ? `<span class="retry-tag">à revoir · essai ${attempt}</span>` : "");
+  $("progress-text").textContent = `Question ${index + 1} / ${queue.length}`;
+  $("progress-bar").style.width = `${(index / queue.length) * 100}%`;
+  document.querySelectorAll("#q-form .field").forEach(f => {
+    f.classList.remove("ok", "ko");
+    f.querySelector("input").value = "";
+    f.querySelector("input").readOnly = false;
+    f.querySelector(".expected").textContent = "";
+  });
+  $("btn-submit").textContent = "Valider";
+  renderBookmarkButton();
+  $("timeout-msg").classList.add("hidden");
+  $("a-preterit").focus();
+  startTimer();
+}
+$("q-form").addEventListener("submit", e => {
+  e.preventDefault();
+  if (answered) next(); else evaluate(false);
+});
+function renderBookmarkButton() {
+  const on = bookmarks.has(queue[index].verb.infinitive);
+  $("btn-bookmark").classList.toggle("on", on);
+  $("btn-bookmark").textContent = on ? "★ À retravailler" : "☆ Marquer à retravailler";
+}
+// mousedown : garder le focus dans le champ en cours de saisie.
+$("btn-bookmark").addEventListener("mousedown", e => e.preventDefault());
+$("btn-bookmark").onclick = () => { toggleBookmark(queue[index].verb.infinitive); renderBookmarkButton(); };
+// Corrige la question courante. Temps écoulé : les trois réponses sont comptées fausses.
+function evaluate(timedOut) {
+  stopTimer();
+  const { verb: v, attempt } = queue[index];
+  const res = { verb: v, attempt, timedOut, answers: {}, ok: {} };
+  $("timeout-msg").classList.toggle("hidden", !timedOut);
+  for (const [key] of FIELDS) {
+    const field = document.querySelector(`.field[data-key="${key}"]`);
+    const input = field.querySelector("input");
+    const ok = !timedOut && isCorrect(input.value, v[key]);
+    res.answers[key] = input.value.trim();
+    res.ok[key] = ok;
+    field.classList.add(ok ? "ok" : "ko");
+    input.readOnly = true;
+    if (!ok) field.querySelector(".expected").textContent = `Réponse attendue : ${v[key]}`;
+  }
+  results.push(res);
+  recordHistory(v.infinitive, FIELDS.filter(([k]) => res.ok[k]).length, attempt);
+  const perfect = FIELDS.every(([k]) => res.ok[k]);
+  if (!perfect) {
+    queue.push({ verb: v, attempt: attempt + 1 });
+    reviewErrors.add(v.infinitive);
+  } else if (attempt === 1) {
+    reviewErrors.delete(v.infinitive);
+  }
+  saveReview();
+  answered = true;
+  $("btn-submit").textContent = index + 1 < queue.length ? "Question suivante" : "Voir le récap";
+  $("btn-submit").focus();
+  recordVerb(perfect);
+}
+function next() {
+  index++;
+  if (index < queue.length) renderQuestion(); else renderResult();
+}
+$("btn-quit").onclick = () => { stopTimer(); show("select"); };
+
+// --- Récap ---
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function renderResult() {
+  // Notation sévère : un verbe avec au moins une réponse fausse compte pour une faute entière.
+  const total = results.length;
+  const errors = results.filter(r => FIELDS.some(([k]) => !r.ok[k])).length;
+  const pct = Math.round(((total - errors) / total) * 100);
+  const firstTries = results.filter(r => r.attempt === 1);
+  const perfectVerbs = firstTries.filter(r => FIELDS.every(([k]) => r.ok[k])).length;
+  $("r-score").textContent = `${pct} %`;
+  $("r-stats").innerHTML =
+    `<strong>${errors}</strong> verbe${errors > 1 ? "s" : ""} faux sur ${total} question${total > 1 ? "s" : ""} · ` +
+    `${perfectVerbs} / ${firstTries.length} verbe${firstTries.length > 1 ? "s" : ""} réussi${perfectVerbs > 1 ? "s" : ""} du premier coup`;
+  $("r-badges").innerHTML = badgesThisQuiz.length
+    ? `Badge${badgesThisQuiz.length > 1 ? "s" : ""} gagné${badgesThisQuiz.length > 1 ? "s" : ""} pendant ce quiz : ` +
+      badgesThisQuiz.map(i => `<span title="${BADGES[i].name}">${BADGES[i].svg}</span>`).join(" ")
+    : "";
+  $("r-body").innerHTML = results.map(r => `<tr><td><strong>${r.verb.infinitive}</strong>${
+    r.attempt > 1 ? `<small class="attempt">essai ${r.attempt}</small>` : ""}${
+    r.timedOut ? `<small class="attempt">⏱ temps écoulé</small>` : ""}</td>${
+    FIELDS.map(([k]) => r.ok[k]
+      ? `<td class="ok">${escapeHtml(r.answers[k])}</td>`
+      : `<td class="ko">${escapeHtml(r.answers[k]) || "<em>(vide)</em>"}<small>✓ ${r.verb[k]}</small></td>`).join("")
+  }</tr>`).join("");
+  $("btn-retry-errors").classList.toggle("hidden", perfectVerbs === firstTries.length);
+  show("result");
+}
+$("btn-retry-errors").onclick = () =>
+  start(firstTries().filter(r => FIELDS.some(([k]) => !r.ok[k])).map(r => r.verb));
+function firstTries() { return results.filter(r => r.attempt === 1); }
+$("btn-restart").onclick = () => show("select");
+
+// --- Liste des verbes irréguliers ---
+// Verbes mis en évidence (cases cochées), conservés via localStorage.
+const HIGHLIGHT_KEY = "irregular-verbs-quiz:highlighted";
+const highlighted = loadVerbSet(HIGHLIGHT_KEY);
+$("v-body").innerHTML = VERBS.map(v =>
+  `<tr data-verb="${escapeHtml(v.infinitive)}" class="${highlighted.has(v.infinitive) ? "hl" : ""}" data-search="${escapeHtml(normalize([v.infinitive, v.preterit, v.participle, v.translation].join(" ")))}">` +
+  `<td class="pick"><input type="checkbox" aria-label="Mettre en évidence ${escapeHtml(v.infinitive)}"${highlighted.has(v.infinitive) ? " checked" : ""}></td>` +
+  `<td>${escapeHtml(v.infinitive)}</td><td class="cover">${escapeHtml(v.preterit)}</td>` +
+  `<td class="cover">${escapeHtml(v.participle)}</td><td class="cover">${escapeHtml(v.translation)}</td></tr>`).join("");
+function filterVerbs() {
+  const q = normalize($("v-filter").value);
+  let n = 0;
+  document.querySelectorAll("#v-body tr").forEach(tr => {
+    const hide = !tr.dataset.search.includes(q);
+    tr.classList.toggle("hide", hide);
+    if (!hide) n++;
+  });
+  $("v-count").textContent = `${n} verbe${n > 1 ? "s" : ""} affiché${n > 1 ? "s" : ""} sur ${VERBS.length}`;
+}
+$("v-filter").addEventListener("input", filterVerbs);
+$("v-cover").addEventListener("change", e => {
+  $("screen-verbs").classList.toggle("cover", e.target.checked);
+  document.querySelectorAll("#v-body td.revealed").forEach(td => td.classList.remove("revealed"));
+});
+$("v-body").addEventListener("click", e => e.target.closest("td.cover")?.classList.toggle("revealed"));
+$("v-body").addEventListener("change", e => {
+  if (!e.target.matches("td.pick input")) return;
+  const tr = e.target.closest("tr");
+  tr.classList.toggle("hl", e.target.checked);
+  if (e.target.checked) highlighted.add(tr.dataset.verb); else highlighted.delete(tr.dataset.verb);
+  localStorage.setItem(HIGHLIGHT_KEY, JSON.stringify([...highlighted]));
+});
+filterVerbs();
+
+// --- Mes résultats ---
+const TRENDS = { 1: ["up", "↗", "En progrès"], 0: ["flat", "→", "Stable"], "-1": ["down", "↘", "En baisse"] };
+function renderStats() {
+  const cov = coverage(verbHistory, VERBS);
+  $("s-coverage").textContent = `${cov.pct} %`;
+  $("s-coverage-bar").style.width = `${cov.pct}%`;
+
+  const rows = VERBS.map(v => ({ v, s: verbStats(verbHistory[v.infinitive]) }));
+  const sort = $("s-sort").value;
+  if (sort !== "list") {
+    const dir = sort === "asc" ? 1 : -1;
+    // Verbes sans résultat toujours en fin de liste.
+    rows.sort((a, b) => (!a.s - !b.s) || (a.s && b.s ? dir * (a.s.pct - b.s.pct) : 0));
+  }
+  $("s-body").innerHTML = rows.map(({ v, s }) => {
+    const star = `<button class="star" data-verb="${v.infinitive}" title="${bookmarks.has(v.infinitive) ? "Retirer des verbes à retravailler" : "Marquer à retravailler"}">${bookmarks.has(v.infinitive) ? "★" : "☆"}</button>` +
+      (reviewErrors.has(v.infinitive) ? ` <span class="retry-tag">raté</span>` : "");
+    if (!s) return `<tr class="no-data"><td>${v.infinitive}</td><td>—</td><td>—</td><td>0</td><td>${star}</td></tr>`;
+    const cls = s.pct >= 80 ? "pct-good" : s.pct >= 50 ? "pct-mid" : "pct-bad";
+    const [tcls, arrow, label] = s.trend === null ? ["flat", "—", "Pas encore assez d'interrogations"] : TRENDS[s.trend];
+    return `<tr><td><strong>${v.infinitive}</strong></td><td class="${cls}">${s.pct} %</td>` +
+      `<td><span class="trend ${tcls}" title="${label}">${arrow}</span></td><td>${s.count}</td><td>${star}</td></tr>`;
+  }).join("");
+}
+$("s-sort").onchange = renderStats;
+$("s-body").addEventListener("click", e => {
+  const btn = e.target.closest("button.star");
+  if (!btn) return;
+  toggleBookmark(btn.dataset.verb);
+  renderStats();
+});
+$("btn-reset-stats").onclick = () => {
+  if (!confirm("Effacer tout l'historique des résultats ? (les badges et les verbes à réviser sont conservés)")) return;
+  verbHistory = {};
+  localStorage.removeItem(HISTORY_KEY);
+  renderStats();
+};
+</script>
+</body>
+</html>
